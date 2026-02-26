@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gmail AI Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#07070e;--card:#10101a;--card2:#181824;--border:#22223a;
+  --accent:#4f7cff;--red:#ff4f6a;--green:#22d3a5;--yellow:#fbbf24;
+  --text:#e8e8f8;--muted:#52526e;--gmail:#ea4335;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* ── TOP BAR ── */
+.topbar{
+  background:var(--card);border-bottom:1px solid var(--border);
+  padding:14px 24px;display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;
+}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-icon{width:38px;height:38px;background:linear-gradient(135deg,var(--gmail),#ff6b35);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;}
+.logo-text{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+.logo-text span{color:var(--accent);}
+.logo-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+
+.status-pill{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--border);border-radius:20px;padding:7px 16px;font-size:13px;}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);}
+.status-dot.connected{background:var(--green);box-shadow:0 0 8px var(--green);}
+.status-dot.error{background:var(--red);}
+#status-text{color:var(--muted);}
+
+.top-actions{display:flex;gap:10px;align-items:center;}
+.clear-btn{background:transparent;border:1px solid var(--border);color:var(--muted);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;transition:all .2s;}
+.clear-btn:hover{border-color:var(--red);color:var(--red);}
+
+/* ── MAIN LAYOUT ── */
+.main{display:flex;flex:1;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:240px;background:var(--card);border-right:1px solid var(--border);
+  padding:20px 14px;display:flex;flex-direction:column;gap:6px;flex-shrink:0;overflow-y:auto;
+}
+.sidebar-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);padding:0 8px;margin-bottom:6px;margin-top:10px;}
+.sidebar-title:first-child{margin-top:0;}
+.quick-btn{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:10px;cursor:pointer;font-size:13px;color:var(--muted);
+  transition:all .2s;border:1px solid transparent;background:transparent;text-align:left;width:100%;
+}
+.quick-btn:hover{background:var(--card2);color:var(--text);border-color:var(--border);}
+.quick-btn .q-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0;}
+.quick-btn .q-label{line-height:1.3;}
+
+.divider{height:1px;background:var(--border);margin:6px 0;}
+
+.tip-box{background:rgba(79,124,255,.08);border:1px solid rgba(79,124,255,.2);border-radius:12px;padding:14px;margin-top:auto;}
+.tip-title{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;}
+.tip-text{font-size:12px;color:var(--muted);line-height:1.6;}
+
+/* ── CHAT AREA ── */
+.chat-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+.chat-msgs{
+  flex:1;overflow-y:auto;padding:24px;
+  display:flex;flex-direction:column;gap:16px;
+}
+.chat-msgs::-webkit-scrollbar{width:4px;}
+.chat-msgs::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+/* ── MESSAGES ── */
+.msg-row{display:flex;gap:12px;animation:slideUp .3s ease;}
+.msg-row.user{flex-direction:row-reverse;}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.msg-avatar{
+  width:36px;height:36px;border-radius:50%;display:flex;align-items:center;
+  justify-content:center;font-size:17px;flex-shrink:0;margin-top:2px;
+}
+.msg-avatar.bot{background:linear-gradient(135deg,var(--gmail),#ff6b35);}
+.msg-avatar.user{background:linear-gradient(135deg,var(--accent),#3355cc);}
+
+.msg-bubble{
+  max-width:72%;padding:14px 18px;border-radius:18px;font-size:14px;line-height:1.7;
+}
+.msg-bubble.bot{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:4px 18px 18px 18px;
+}
+.msg-bubble.user{
+  background:linear-gradient(135deg,var(--accent),#3355cc);
+  border-radius:18px 4px 18px 18px;
+}
+.msg-bubble strong{font-weight:700;}
+.msg-bubble em{color:var(--muted);font-style:normal;font-size:13px;}
+
+/* Email cards inside messages */
+.email-card{
+  background:var(--card2);border:1px solid var(--border);border-radius:10px;
+  padding:12px 14px;margin:8px 0;transition:border-color .2s;
+}
+.email-card:hover{border-color:var(--accent);}
+.email-subj{font-weight:700;font-size:14px;margin-bottom:4px;}
+.email-from{font-size:12px;color:var(--muted);}
+.email-snippet{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5;}
+
+/* Typing indicator */
+.typing-row{display:flex;gap:12px;align-items:center;}
+.typing-bubble{background:var(--card);border:1px solid var(--border);border-radius:4px 18px 18px 18px;padding:14px 18px;display:flex;gap:5px;align-items:center;}
+.typing-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:bounce 1.1s infinite;}
+.typing-dot:nth-child(2){animation-delay:.2s;}
+.typing-dot:nth-child(3){animation-delay:.4s;}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+/* ── INPUT AREA ── */
+.input-area{
+  padding:16px 24px;background:var(--card);border-top:1px solid var(--border);flex-shrink:0;
+}
+.input-row{display:flex;gap:12px;align-items:flex-end;}
+.input-box{
+  flex:1;background:var(--card2);border:1px solid var(--border);border-radius:14px;
+  padding:14px 18px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;
+  outline:none;transition:border-color .2s;resize:none;max-height:120px;min-height:52px;
+  line-height:1.5;
+}
+.input-box:focus{border-color:var(--accent);}
+.input-box::placeholder{color:var(--muted);}
+.send-btn{
+  width:52px;height:52px;background:linear-gradient(135deg,var(--accent),#3355cc);
+  border:none;border-radius:14px;color:#fff;font-size:20px;cursor:pointer;
+  transition:transform .15s,box-shadow .15s;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.send-btn:hover{transform:scale(1.08);box-shadow:0 8px 20px rgba(79,124,255,.4);}
+.send-btn:disabled{opacity:.5;transform:none;cursor:not-allowed;}
+
+.input-hint{font-size:11px;color:var(--muted);margin-top:8px;text-align:center;}
+
+/* Welcome screen */
+.welcome{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px;text-align:center;gap:20px;
+}
+.welcome-icon{font-size:64px;margin-bottom:8px;}
+.welcome-title{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;}
+.welcome-title span{color:var(--accent);}
+.welcome-sub{font-size:15px;color:var(--muted);max-width:420px;line-height:1.7;}
+.welcome-chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:8px;}
+.w-chip{
+  background:var(--card);border:1px solid var(--border);border-radius:20px;
+  padding:10px 18px;font-size:13px;cursor:pointer;color:var(--muted);transition:all .2s;
+}
+.w-chip:hover{border-color:var(--accent);color:var(--accent);}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">📧</div>
+    <div>
+      <div class="logo-text">Gmail <span>AI Agent</span></div>
+      <div class="logo-sub">Powered by Gemini · Free</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="status-pill">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Connecting...</span>
+    </div>
+    <button class="clear-btn" onclick="clearChat()">🗑 Clear Chat</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-title">📬 Read Emails</div>
+    <button class="quick-btn" onclick="send('Show my 5 latest emails')">
+      <span class="q-icon">📥</span><span class="q-label">Latest emails</span>
+    </button>
+    <button class="quick-btn" onclick="send('Show my unread emails')">
+      <span class="q-icon">🔵</span><span class="q-label">Unread emails</span>
+    </button>
+    <button class="quick-btn" onclick="send('Show emails from today')">
+      <span class="q-icon">📅</span><span class="q-label">Today\'s emails</span>
+    </button>
+
+    <div class="sidebar-title">✉️ Send & Reply</div>
+    <button class="quick-btn" onclick="send('I want to send an email')">
+      <span class="q-icon">✉️</span><span class="q-label">Send an email</span>
+    </button>
+    <button class="quick-btn" onclick="send('Reply to the last email')">
+      <span class="q-icon">↩️</span><span class="q-label">Reply to email</span>
+    </button>
+
+    <div class="sidebar-title">🏷️ Organize</div>
+    <button class="quick-btn" onclick="send('Label the first email as Important')">
+      <span class="q-icon">⭐</span><span class="q-label">Mark as Important</span>
+    </button>
+    <button class="quick-btn" onclick="send('Label the first email as Work')">
+      <span class="q-icon">💼</span><span class="q-label">Label as Work</span>
+    </button>
+
+    <div class="divider"></div>
+
+    <div class="tip-box">
+      <div class="tip-title">💡 Pro Tip</div>
+      <div class="tip-text">You can talk naturally! Try:<br><br>"Reply to the email from John saying I'll be there at 5pm"</div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat-wrap">
+    <div class="chat-msgs" id="chat-msgs">
+
+      <!-- Welcome screen (shown before first message) -->
+      <div class="welcome" id="welcome">
+        <div class="welcome-icon">🤖</div>
+        <div class="welcome-title">Your Gmail <span>AI Agent</span></div>
+        <div class="welcome-sub">I can read, send, reply to, and organize your Gmail — just tell me what you need in plain English!</div>
+        <div class="welcome-chips">
+          <div class="w-chip" onclick="send('Show my unread emails')">📬 Show unread emails</div>
+          <div class="w-chip" onclick="send('Send an email to someone')">✉️ Send an email</div>
+          <div class="w-chip" onclick="send('Summarize my latest 3 emails')">📋 Summarize emails</div>
+          <div class="w-chip" onclick="send('What can you do?')">🤔 What can you do?</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- INPUT -->
+    <div class="input-area">
+      <div class="input-row">
+        <textarea
+          class="input-box"
+          id="input-box"
+          placeholder="Ask me anything... e.g. 'Show my unread emails' or 'Send email to john@gmail.com'"
+          onkeydown="handleKey(event)"
+          rows="1"
+          oninput="autoResize(this)"
+        ></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+      </div>
+      <div class="input-hint">Press Enter to send · Shift+Enter for new line</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+let isTyping = false;
+let welcomeHidden = false;
+
+// ── Check Gmail connection on load ──
+async function checkStatus() {
+  try {
+    const res  = await fetch(`${API}/status`);
+    const data = await res.json();
+    const dot  = document.getElementById('status-dot');
+    const txt  = document.getElementById('status-text');
+
+    if (data.connected) {
+      dot.className = 'status-dot connected';
+      txt.textContent = data.email;
+      txt.style.color = 'var(--green)';
+    } else {
+      dot.className = 'status-dot error';
+      txt.textContent = 'Not connected';
+      txt.style.color = 'var(--red)';
+    }
+  } catch {
+    document.getElementById('status-text').textContent = 'Server offline';
+    document.getElementById('status-dot').className = 'status-dot error';
+  }
+}
+
+// ── Send message ──
+async function sendMessage() {
+  const box = document.getElementById('input-box');
+  const msg = box.value.trim();
+  if (!msg || isTyping) return;
+
+  // Hide welcome screen
+  if (!welcomeHidden) {
+    document.getElementById('welcome').style.display = 'none';
+    welcomeHidden = true;
+  }
+
+  box.value = '';
+  box.style.height = 'auto';
+
+  addMessage(msg, 'user');
+  showTyping();
+  isTyping = true;
+  document.getElementById('send-btn').disabled = true;
+
+  try {
+    const res  = await fetch(`${API}/chat`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message: msg})
+    });
+    const data = await res.json();
+    hideTyping();
+    addMessage(data.reply || data.error, 'bot');
+  } catch (e) {
+    hideTyping();
+    addMessage('❌ Cannot connect to server. Make sure `python app.py` is running!', 'bot');
+  }
+
+  isTyping = false;
+  document.getElementById('send-btn').disabled = false;
+  box.focus();
+  checkStatus(); // Refresh connection status
+}
+
+// Shortcut function for sidebar buttons
+function send(text) {
+  document.getElementById('input-box').value = text;
+  sendMessage();
+}
+
+// ── Add message to chat ──
+function addMessage(text, role) {
+  const container = document.getElementById('chat-msgs');
+
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `msg-avatar ${role}`;
+  avatar.textContent = role === 'bot' ? '📧' : '👤';
+
+  const bubble = document.createElement('div');
+  bubble.className = `msg-bubble ${role}`;
+
+  // Format the text (bold, line breaks, etc.)
+  bubble.innerHTML = formatText(text);
+
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+  container.appendChild(row);
+
+  // Scroll to bottom
+  container.scrollTop = container.scrollHeight;
+}
+
+// ── Format message text (bold, line breaks) ──
+function formatText(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // **bold**
+    .replace(/_(.*?)_/g, '<em>$1</em>')                // _italic_
+    .replace(/\n/g, '<br>')                             // line breaks
+    .replace(/`(.*?)`/g, '<code style="background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:4px;font-size:13px">$1</code>');
+}
+
+// ── Typing indicator ──
+function showTyping() {
+  const container = document.getElementById('chat-msgs');
+  const row = document.createElement('div');
+  row.className = 'typing-row';
+  row.id = 'typing-indicator';
+  row.innerHTML = `
+    <div class="msg-avatar bot">📧</div>
+    <div class="typing-bubble">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>`;
+  container.appendChild(row);
+  container.scrollTop = container.scrollHeight;
+}
+
+function hideTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+// ── Clear chat ──
+async function clearChat() {
+  if (!confirm('Clear the chat history?')) return;
+  await fetch(`${API}/clear`, {method: 'POST'});
+  const container = document.getElementById('chat-msgs');
+  container.innerHTML = '';
+  // Show welcome again
+  const welcome = document.createElement('div');
+  welcome.className = 'welcome';
+  welcome.id = 'welcome';
+  welcome.innerHTML = `
+    <div class="welcome-icon">🤖</div>
+    <div class="welcome-title">Your Gmail <span>AI Agent</span></div>
+    <div class="welcome-sub">Chat cleared! I'm ready to help with your Gmail.</div>
+    <div class="welcome-chips">
+      <div class="w-chip" onclick="send('Show my unread emails')">📬 Show unread emails</div>
+      <div class="w-chip" onclick="send('Send an email to someone')">✉️ Send an email</div>
+    </div>`;
+  container.appendChild(welcome);
+  welcomeHidden = false;
+}
+
+// ── Enter key to send ──
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// ── Auto resize textarea ──
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// Init
+checkStatus();
+document.getElementById('input-box').focus();
+</script>
+</body>
+</html>
